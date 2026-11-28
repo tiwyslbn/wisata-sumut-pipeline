@@ -21,12 +21,22 @@ SEGAR_DETIK = 30      # dashboard menyegarkan diri tiap sekian detik
 TTL = 20              # hasil kueri disimpan sementara sekian detik
 URL_REPO = "https://github.com/tiwyslbn/wisata-sumut-pipeline"
 
+# Palet terinspirasi kain ulos: merah, hitam, emas, dengan hijau danau sebagai penyeimbang
+TINTA = "#1C1917"
+MERAH = "#A3201E"
+EMAS = "#D4A24C"
+HIJAU = "#2F6F5E"
+UNGU = "#4B3F72"
+ABU = "#B8B2A7"
+REDUP = "#6B645B"
+GARIS = "#E4DFD6"
+
 WARNA_KATEGORI = {
-    "Wisata Alam": "#16A34A",
-    "Wisata Budaya & Sejarah": "#D97706",
-    "Wisata Buatan & Edukasi": "#2563EB",
-    "Wisata Religi": "#7C3AED",
-    "Lainnya": "#94A3B8",
+    "Wisata Alam": HIJAU,
+    "Wisata Budaya & Sejarah": MERAH,
+    "Wisata Buatan & Edukasi": EMAS,
+    "Wisata Religi": UNGU,
+    "Lainnya": ABU,
 }
 LABEL_STATUS = {
     "cocok": "Ada di 2 sumber",
@@ -34,13 +44,13 @@ LABEL_STATUS = {
     "hanya_wikidata": "Hanya Wikidata",
 }
 WARNA_ASAL = {
-    "Ada di 2 sumber": "#0F766E",
-    "Hanya OpenStreetMap": "#3B82F6",
-    "Hanya Wikidata": "#F59E0B",
+    "Ada di 2 sumber": MERAH,
+    "Hanya OpenStreetMap": HIJAU,
+    "Hanya Wikidata": EMAS,
 }
-WARNA_SUMBER = {"OpenStreetMap": "#3B82F6", "Wikidata": "#F59E0B", "Gabungan": "#0F766E"}
-WARNA_STATUS = {"berhasil": "#16A34A", "gagal": "#DC2626", "berjalan": "#F59E0B",
-                "dibatalkan": "#64748B"}
+WARNA_SUMBER = {"OpenStreetMap": HIJAU, "Wikidata": EMAS, "Gabungan": MERAH}
+WARNA_STATUS = {"berhasil": HIJAU, "gagal": "#B42318", "berjalan": EMAS,
+                "dibatalkan": "#8A837A"}
 
 ALUR = [  # (label, koleksi MongoDB)
     ("1 Mentah OSM", "raw_osm"), ("2 Mentah Wikidata", "raw_wikidata"),
@@ -68,7 +78,7 @@ LABEL_PENCOCOKAN = {
     "perlu_dicek": "Perlu dicek (tidak digabung)",
     "ada_di_kedua_sumber": "Tempat yang ada di kedua sumber",
 }
-TAMPILAN = ["📊 Ringkasan", "🗺️ Peta dan Data", "⚙️ Pipeline", "✅ Kualitas Data"]
+TAMPILAN = ["Ringkasan", "Peta dan Data", "Pipeline", "Kualitas Data"]
 
 SQL_TEMPAT = """
 SELECT t.id, t.nama_wisata, t.nama_en, k.nama AS kategori, t.wilayah, t.alamat,
@@ -83,32 +93,84 @@ ORDER BY t.nama_wisata
 st.set_page_config(page_title="Dashboard Wisata Sumatera Utara",
                    page_icon="🗺️", layout="wide", initial_sidebar_state="collapsed")
 
+# Motif belah ketupat bergaya ulos (SVG kecil yang diulang)
+POLA = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' "
+        "viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%23A3201E'/%3E"
+        "%3Cpath d='M28 4L52 28L28 52L4 28Z' fill='%231C1917'/%3E"
+        "%3Cpath d='M28 14L42 28L28 42L14 28Z' fill='%23D4A24C'/%3E"
+        "%3Cpath d='M28 22L34 28L28 34L22 28Z' fill='%23A3201E'/%3E%3C/svg%3E\")")
+
 CSS = """
 <style>
-.block-container {padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1280px;}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+:root {--tinta: #1C1917; --merah: #A3201E; --emas: #D4A24C; --hijau: #2F6F5E;
+       --redup: #6B645B; --garis: #E4DFD6;}
+html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'DM Sans', 'Segoe UI', sans-serif;}
+.block-container {padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1240px;}
 footer {visibility: hidden;}
-.hero {
-  background: linear-gradient(135deg, #0F766E 0%, #15803D 55%, #4D7C0F 100%);
-  border-radius: 20px; padding: 28px 32px; margin-bottom: 18px; color: #fff;
-  box-shadow: 0 8px 24px rgba(15, 118, 110, .25);
+header[data-testid="stHeader"] {background: transparent;}
+.stApp h2, .stApp h3, [data-testid="stMetricValue"] {font-family: 'Fraunces', Georgia, serif; color: var(--tinta);}
+.stApp h3 {font-size: 1.3rem; font-weight: 600;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 6px;}
+
+.hero {display: grid; grid-template-columns: 1fr 260px; background: #16110F; border-radius: 6px;
+       overflow: hidden; margin-bottom: 18px; color: #F5EFE6;}
+.hero-isi {padding: 34px 38px 30px 38px;}
+.hero-atas {font-size: .72rem; letter-spacing: .2em; color: var(--emas); font-weight: 700;}
+.hero-judul {font-family: 'Fraunces', Georgia, serif; font-size: 3.1rem; font-weight: 700;
+             line-height: 1.05; margin: 10px 0 12px 0; color: #fff;}
+.hero-sub {max-width: 640px; font-size: 1.02rem; line-height: 1.55; color: #D9D1C5;}
+.hero-status {display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 22px; font-size: .84rem; color: #BFB6A8;}
+.titik {display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px;
+        background: var(--w);}
+.hero-pola {background-color: #A3201E; background-image: __POLA__; background-size: 56px 56px;}
+
+.stat-baris {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff;
+             border: 1px solid var(--garis); border-radius: 6px; margin-bottom: 18px;}
+.stat {padding: 18px 22px; border-right: 1px solid var(--garis);}
+.stat:last-child {border-right: 0;}
+.stat-judul {font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+             color: var(--redup); font-weight: 700; margin-bottom: 10px;}
+.stat-nilai {font-family: 'Fraunces', Georgia, serif; font-size: 2.5rem; font-weight: 700;
+             line-height: 1; color: var(--tinta);}
+.stat-ket {font-size: .84rem; color: var(--redup); margin-top: 8px;}
+
+.bagian-kecil {font-size: .72rem; letter-spacing: .16em; color: var(--merah); font-weight: 700;}
+.bagian-judul {font-family: 'Fraunces', Georgia, serif; font-size: 1.6rem; font-weight: 600;
+               color: var(--tinta); margin: 2px 0 12px 0;}
+.sorot {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px;}
+.tempat {background: #fff; border: 1px solid var(--garis); border-radius: 6px; padding: 18px 20px;
+         display: flex; flex-direction: column; gap: 9px;}
+.tempat-tag {align-self: flex-start; font-size: .68rem; font-weight: 700; letter-spacing: .08em;
+             text-transform: uppercase; color: #fff; background: var(--w); padding: 3px 9px; border-radius: 2px;}
+.tempat-nama {font-family: 'Fraunces', Georgia, serif; font-size: 1.28rem; font-weight: 600;
+              line-height: 1.2; color: var(--tinta);}
+.tempat-wil {font-size: .82rem; color: var(--redup);}
+.tempat-desk {font-size: .9rem; line-height: 1.5; color: #3D3832; display: -webkit-box;
+              -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;}
+.tempat-foot {margin-top: auto; padding-top: 8px; font-size: .78rem; color: var(--redup);
+              display: flex; align-items: center; gap: 4px;}
+.tempat-foot span {margin-right: 6px;}
+.pip {display: inline-block; width: 14px; height: 5px; background: var(--garis); border-radius: 1px;}
+.pip.on {background: var(--w);}
+.catatan {font-size: .82rem; color: var(--redup);}
+
+@media (max-width: 900px) {
+  .hero {grid-template-columns: 1fr;}
+  .hero-pola {display: none;}
+  .hero-judul {font-size: 2.3rem;}
+  .stat-baris {grid-template-columns: repeat(2, minmax(0, 1fr));}
+  .stat:nth-child(2) {border-right: 0;}
+  .stat:nth-child(-n+2) {border-bottom: 1px solid var(--garis);}
+  .sorot {grid-template-columns: repeat(2, minmax(0, 1fr));}
 }
-.hero-atas {font-size: .78rem; letter-spacing: .14em; opacity: .85; font-weight: 600;}
-.hero-judul {font-size: 2.3rem; font-weight: 800; line-height: 1.15; margin: 6px 0 8px 0;}
-.hero-sub {font-size: 1rem; opacity: .92; max-width: 760px;}
-.chip {
-  display: inline-block; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
-  border-radius: 999px; padding: 5px 14px; margin: 14px 8px 0 0; font-size: .82rem; font-weight: 600;
+@media (max-width: 600px) {
+  .sorot {grid-template-columns: minmax(0, 1fr);}
+  .stat-nilai {font-size: 2rem;}
+  .stat {padding: 16px;}
 }
-.kpi {
-  background: #fff; border: 1px solid #E2E8F0; border-top: 5px solid var(--warna);
-  border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.06); height: 100%;
-}
-.kpi-judul {font-size: .74rem; color: #64748B; text-transform: uppercase; letter-spacing: .06em; font-weight: 700;}
-.kpi-nilai {font-size: 2.2rem; font-weight: 800; color: #0F172A; line-height: 1.15; margin-top: 4px;}
-.kpi-ket {font-size: .82rem; color: #64748B; margin-top: 2px;}
-.catatan {font-size: .82rem; color: #64748B;}
 </style>
-"""
+""".replace("__POLA__", POLA)
 st.markdown(CSS, unsafe_allow_html=True)
 
 
@@ -209,18 +271,55 @@ def lalu(dt):
     return f"{detik // 86400} hari lalu"
 
 
-def kartu(ikon, judul, nilai, ket, warna):
-    return (f'<div class="kpi" style="--warna:{warna}">'
-            f'<div class="kpi-judul">{ikon} {html.escape(judul)}</div>'
-            f'<div class="kpi-nilai">{html.escape(str(nilai))}</div>'
-            f'<div class="kpi-ket">{html.escape(ket)}</div></div>')
+def stat(judul, nilai, ket):
+    return (f'<div class="stat"><div class="stat-judul">{html.escape(judul)}</div>'
+            f'<div class="stat-nilai">{html.escape(str(nilai))}</div>'
+            f'<div class="stat-ket">{html.escape(ket)}</div></div>')
+
+
+def judul_bagian(kecil, judul):
+    return (f'<div class="bagian-kecil">{html.escape(kecil)}</div>'
+            f'<div class="bagian-judul">{html.escape(judul)}</div>')
+
+
+def pilih_sorotan(df):
+    """Satu tempat dengan informasi paling lengkap dari tiap kategori (selain 'Lainnya')."""
+    d = df.copy()
+    d["_n"] = pd.to_numeric(d["kolom_terisi"], errors="coerce").fillna(0)
+    d["_desk"] = d["deskripsi"].notna().astype(int)
+    d = d.sort_values(["_n", "_desk", "nama_wisata"], ascending=[False, False, True])
+    hasil = []
+    for kat in WARNA_KATEGORI:
+        if kat == "Lainnya":
+            continue
+        cuplikan = d[d["kategori"] == kat].head(1)
+        if len(cuplikan):
+            hasil.append(cuplikan.iloc[0])
+    return hasil
+
+
+def kartu_tempat(r):
+    warna = WARNA_KATEGORI.get(r["kategori"], ABU)
+    n = pd.to_numeric(r["kolom_terisi"], errors="coerce")
+    terisi = 0 if pd.isna(n) else int(n)
+    wil = r["wilayah"] if pd.notna(r["wilayah"]) else "Wilayah belum tercatat"
+    desk = (" ".join(str(r["deskripsi"]).split()) if pd.notna(r["deskripsi"])
+            else "Belum ada deskripsi di sumber data.")
+    pip = "".join(f'<i class="pip{" on" if i < terisi else ""}"></i>' for i in range(7))
+    return (f'<div class="tempat" style="--w:{warna}">'
+            f'<div class="tempat-tag">{html.escape(str(r["kategori"]))}</div>'
+            f'<div class="tempat-nama">{html.escape(str(r["nama_wisata"]))}</div>'
+            f'<div class="tempat-wil">{html.escape(str(wil))}</div>'
+            f'<div class="tempat-desk">{html.escape(desk)}</div>'
+            f'<div class="tempat-foot"><span>Informasi</span>{pip}<span>&nbsp;{terisi}/7</span></div>'
+            '</div>')
 
 
 def tampil_plotly(fig, tinggi=None):
     """Menampilkan grafik Plotly dengan gaya seragam (tahan beda versi Streamlit)."""
     fig.update_layout(
         template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Segoe UI, Inter, sans-serif", size=13, color="#0F172A"),
+        font=dict(family="DM Sans, Segoe UI, sans-serif", size=13, color=TINTA),
         margin=dict(l=8, r=8, t=8, b=8),
     )
     if tinggi:
@@ -257,19 +356,26 @@ def pilih_tampilan():
 
 def tombol_segarkan():
     try:
-        return st.button("🔄 Segarkan", width="stretch")
+        return st.button("Segarkan data", width="stretch")
     except Exception:
-        return st.button("🔄 Segarkan")
+        return st.button("Segarkan data")
 
 
 def bar_horizontal(label, nilai, warna, teks=None, rentang_x=None):
     fig = go.Figure(go.Bar(
         x=list(nilai), y=list(label), orientation="h",
         marker=dict(color=warna), text=teks or list(nilai), textposition="outside",
-        cliponaxis=False, hovertemplate="%{y}: %{x}<extra></extra>",
+        textfont=dict(color=TINTA), cliponaxis=False,
+        hovertemplate="%{y}: %{x}<extra></extra>",
     ))
-    fig.update_yaxes(autorange="reversed", showgrid=False)
-    fig.update_xaxes(showgrid=True, gridcolor="#E2E8F0", zeroline=False)
+    try:  # sudut batang membulat (hanya di Plotly versi baru)
+        fig.update_traces(marker_cornerradius=4)
+    except Exception:
+        pass
+    fig.update_layout(bargap=0.4)
+    fig.update_yaxes(autorange="reversed", showgrid=False, tickfont=dict(color=REDUP))
+    fig.update_xaxes(showgrid=True, gridcolor="#ECE7DE", zeroline=False,
+                     tickfont=dict(color=REDUP))
     if rentang_x:
         fig.update_xaxes(range=rentang_x)
     return fig
@@ -295,46 +401,47 @@ def dashboard():
 
     terakhir = runs[0] if runs else None
     status = str(terakhir.get("status", "-")) if terakhir else "-"
-    warna_status = WARNA_STATUS.get(status, "#64748B")
+    warna_status = WARNA_STATUS.get(status, "#8A837A")
 
     # ---- Spanduk judul ----
-    chip_pipeline = (f'<span class="chip">⚙️ Pipeline: {html.escape(status.upper())}'
-                     f' · {html.escape(lalu(terakhir.get("mulai")))}</span>') if terakhir else ""
+    status_html = (f'<span><i class="titik" style="--w:{warna_status}"></i>'
+                   f'Pipeline {html.escape(status)} · {html.escape(lalu(terakhir.get("mulai")))}</span>'
+                   ) if terakhir else ""
     st.markdown(
-        '<div class="hero">'
-        '<div class="hero-atas">PROYEK MSBD · DATA PIPELINE · MONGODB + POSTGRESQL</div>'
-        '<div class="hero-judul">🗺️ Wisata Sumatera Utara</div>'
+        '<div class="hero"><div class="hero-isi">'
+        '<div class="hero-atas">PROYEK MSBD · DATA PIPELINE</div>'
+        '<div class="hero-judul">Wisata Sumatera Utara</div>'
         '<div class="hero-sub">Data tempat wisata dari OpenStreetMap dan Wikidata yang '
         'dibersihkan, dicocokkan, dan digabung oleh pipeline ETL otomatis.</div>'
-        f'<span class="chip">🕒 Diperbarui {datetime.now(WIB).strftime("%H:%M:%S")} WIB</span>'
-        f'<span class="chip">🔄 Segar otomatis tiap {SEGAR_DETIK} detik</span>'
-        f'{chip_pipeline}</div>',
+        f'<div class="hero-status">{status_html}'
+        f'<span>Diperbarui {datetime.now(WIB).strftime("%H:%M:%S")} WIB</span>'
+        f'<span>Segar otomatis tiap {SEGAR_DETIK} detik</span></div>'
+        '</div><div class="hero-pola"></div></div>',
         unsafe_allow_html=True,
     )
     for pesan in galat:
         st.error(pesan)
 
-    # ---- Kartu angka utama ----
+    # ---- Angka utama ----
     total = len(df) if df is not None else "-"
     n_kat = df["kategori"].nunique() if df is not None else "-"
     n_cocok = int((df["status_pencocokan"] == "cocok").sum()) if df is not None else "-"
-    k1, k2, k3, k4 = st.columns(4)
-    k1.markdown(kartu("📍", "Tempat wisata", total, f"{n_kat} kategori", "#0F766E"),
-                unsafe_allow_html=True)
-    k2.markdown(kartu("🔗", "Ada di dua sumber", n_cocok,
-                      "tergabung dari OSM dan Wikidata", "#3B82F6"), unsafe_allow_html=True)
     lengkap = f"{kual.get('kelengkapan_keseluruhan_persen', 0)}%" if kual else "-"
-    k3.markdown(kartu("🧩", "Kelengkapan informasi", lengkap,
-                      "rata-rata tujuh kolom informasi", "#F59E0B"), unsafe_allow_html=True)
     if terakhir:
-        ket = f"{lalu(terakhir.get('mulai'))} · {terakhir.get('durasi_detik') or 0:.0f} detik"
-        k4.markdown(kartu("⚙️", "Pipeline terakhir", status.upper(), ket, warna_status),
-                    unsafe_allow_html=True)
+        p_nilai = f"{terakhir.get('durasi_detik') or 0:.0f} dtk"
+        p_ket = f"{status} · {lalu(terakhir.get('mulai'))}"
     else:
-        k4.markdown(kartu("⚙️", "Pipeline terakhir", "-", "belum ada catatan", "#64748B"),
-                    unsafe_allow_html=True)
+        p_nilai, p_ket = "-", "belum ada catatan"
+    st.markdown(
+        '<div class="stat-baris">'
+        + stat("Tempat wisata", total, f"{n_kat} kategori")
+        + stat("Ada di dua sumber", n_cocok, "tergabung dari OSM dan Wikidata")
+        + stat("Kelengkapan informasi", lengkap, "rata-rata tujuh kolom informasi")
+        + stat("Pipeline terakhir", p_nilai, p_ket)
+        + '</div>',
+        unsafe_allow_html=True,
+    )
 
-    st.write("")
     kiri, kanan = st.columns([5, 1])
     with kiri:
         tampilan = pilih_tampilan()
@@ -344,6 +451,13 @@ def dashboard():
 
     # ================= RINGKASAN =================
     if tampilan == TAMPILAN[0] and df is not None:
+        sorotan = pilih_sorotan(df)
+        if sorotan:
+            st.markdown(
+                judul_bagian("SOROTAN", "Satu tempat terbaik dari tiap kategori")
+                + '<div class="sorot">' + "".join(kartu_tempat(r) for r in sorotan) + '</div>',
+                unsafe_allow_html=True)
+
         a, b = st.columns(2)
         with a, bingkai():
             st.subheader("Komposisi kategori")
@@ -351,20 +465,20 @@ def dashboard():
             urut = [k for k in WARNA_KATEGORI if k in hitung.index] + \
                    [k for k in hitung.index if k not in WARNA_KATEGORI]
             fig = go.Figure(go.Pie(
-                labels=urut, values=[int(hitung[k]) for k in urut], hole=0.62, sort=False,
-                marker=dict(colors=[WARNA_KATEGORI.get(k, "#94A3B8") for k in urut],
-                            line=dict(color="#fff", width=2)),
+                labels=urut, values=[int(hitung[k]) for k in urut], hole=0.66, sort=False,
+                marker=dict(colors=[WARNA_KATEGORI.get(k, ABU) for k in urut],
+                            line=dict(color="#fff", width=3)),
                 textinfo="value", hovertemplate="%{label}: %{value} (%{percent})<extra></extra>",
             ))
             fig.add_annotation(text=f"<b>{len(df)}</b><br>tempat", showarrow=False,
-                               font=dict(size=22))
+                               font=dict(size=22, family="Fraunces, Georgia, serif"))
             fig.update_layout(legend=dict(orientation="v", y=0.5))
             tampil_plotly(fig, 340)
         with b, bingkai():
             st.subheader("Asal data tempat wisata")
             asal = df["status_pencocokan"].map(LABEL_STATUS).value_counts()
             fig = bar_horizontal(asal.index, asal.values,
-                                 [WARNA_ASAL.get(k, "#94A3B8") for k in asal.index])
+                                 [WARNA_ASAL.get(k, ABU) for k in asal.index])
             tampil_plotly(fig, 340)
 
         c, d = st.columns(2)
@@ -372,7 +486,7 @@ def dashboard():
             st.subheader("10 wilayah dengan tempat wisata terbanyak")
             wil = df["wilayah"].dropna().value_counts().head(10)
             if len(wil):
-                tampil_plotly(bar_horizontal(wil.index, wil.values, "#0F766E"), 380)
+                tampil_plotly(bar_horizontal(wil.index, wil.values, MERAH), 380)
             st.markdown(f'<div class="catatan">Kolom wilayah hanya terisi pada '
                         f'{int(df["wilayah"].notna().sum())} dari {len(df)} data karena '
                         f'keterbatasan sumber.</div>', unsafe_allow_html=True)
@@ -387,8 +501,8 @@ def dashboard():
                 fig = bar_horizontal(dfa["Tahap"], dfa["Jumlah"],
                                      [WARNA_SUMBER[s] for s in dfa["Sumber"]])
                 tampil_plotly(fig, 380)
-                st.markdown('<div class="catatan">Biru: OpenStreetMap · Kuning: Wikidata · '
-                            'Hijau: hasil gabungan. Dari data mentah hingga hasil akhir.</div>',
+                st.markdown('<div class="catatan">Hijau: OpenStreetMap · Emas: Wikidata · '
+                            'Merah: hasil gabungan. Dari data mentah hingga hasil akhir.</div>',
                             unsafe_allow_html=True)
             except Exception as e:
                 st.error(f"MongoDB tidak dapat diakses ({type(e).__name__}).")
@@ -426,7 +540,7 @@ def dashboard():
                 fig = px.scatter_map(d, map_style="carto-positron", **kwargs)
             except AttributeError:
                 fig = px.scatter_mapbox(d, mapbox_style="carto-positron", **kwargs)
-            fig.update_traces(marker=dict(size=11, opacity=0.88))
+            fig.update_traces(marker=dict(size=12, opacity=0.9))
             fig.update_layout(legend=dict(orientation="h", y=1.03, x=0, title_text=""))
             with bingkai():
                 tampil_plotly(fig)
@@ -446,7 +560,7 @@ def dashboard():
                     "Kelengkapan", min_value=0, max_value=7, format="%d/7"),
             }
             tampil_tabel(tabel_d, column_order=kolom, column_config=konfig)
-            st.download_button("⬇️ Unduh data yang tampil (CSV)",
+            st.download_button("Unduh data yang tampil (CSV)",
                                d.drop(columns=["wilayah_tampil"]).to_csv(index=False).encode("utf-8-sig"),
                                "wisata_sumut_terpilih.csv", "text/csv")
         else:
@@ -472,7 +586,7 @@ def dashboard():
             m1.metric("Durasi", f"{terakhir.get('durasi_detik') or 0:.0f} detik")
             m2.metric("Data di MongoDB", j.get("mongo_hasil_akhir", "-"))
             m3.metric("Data di PostgreSQL", j.get("postgres_tempat_wisata", "-"))
-            m4.metric("Dua database", "Konsisten ✅" if j.get("konsisten") else "Periksa ⚠️")
+            m4.metric("Dua database", "Konsisten" if j.get("konsisten") else "Periksa")
 
             langkah = terakhir.get("langkah") or []
             a, b = st.columns([3, 2])
@@ -481,7 +595,7 @@ def dashboard():
                 if langkah:
                     dl = pd.DataFrame(langkah)[["berkas", "keterangan", "status", "detik"]]
                     fig = bar_horizontal(dl["berkas"], dl["detik"],
-                                         [WARNA_STATUS.get(s, "#64748B") for s in dl["status"]],
+                                         [WARNA_STATUS.get(s, "#8A837A") for s in dl["status"]],
                                          teks=[f"{x:.0f} dtk" for x in dl["detik"]])
                     tampil_plotly(fig, 420)
                 else:
@@ -520,11 +634,11 @@ def dashboard():
                           for label, kol in KOLOM_INFO.items()}
                 persen["Koordinat (lat, lon)"] = round(float(df[["lat", "lon"]].notna().all(axis=1).mean() * 100), 1)
                 urut = sorted(persen.items(), key=lambda x: -x[1])
-                warna = ["#16A34A" if v >= 80 else "#F59E0B" if v >= 30 else "#EF4444" for _, v in urut]
+                warna = [HIJAU if v >= 80 else EMAS if v >= 30 else "#B42318" for _, v in urut]
                 fig = bar_horizontal([k for k, _ in urut], [v for _, v in urut], warna,
                                      teks=[f"{v}%" for _, v in urut], rentang_x=[0, 112])
                 tampil_plotly(fig, 400)
-                st.markdown('<div class="catatan">Hijau: ≥ 80% · Kuning: 30–79% · Merah: &lt; 30%. '
+                st.markdown('<div class="catatan">Hijau: ≥ 80% · Emas: 30–79% · Merah: &lt; 30%. '
                             'Alamat, harga tiket, dan jam operasional rendah karena sumber '
                             'tidak mencatatnya.</div>', unsafe_allow_html=True)
         with b, bingkai():
@@ -533,7 +647,7 @@ def dashboard():
                 kons = kual.get("konsistensi", {})
                 tampil_tabel(pd.DataFrame([{
                     "Pemeriksaan": LABEL_KONSISTENSI.get(k, k), "Jumlah": v,
-                    "Status": "✅ baik" if v == 0 else "⚠️ perlu dicek",
+                    "Status": "Baik" if v == 0 else "Perlu dicek",
                 } for k, v in kons.items()]))
                 st.caption(f"Laporan dibuat {fmt(kual.get('waktu'))} WIB")
             else:
