@@ -65,6 +65,7 @@ flowchart LR
 |    6    | `06_enrichment.py`    | Menggabungkan informasi dua sumber menjadi satu data                                                   |
 |    7    | `07_finalisasi.py`    | Membuang data bukan wisata, menentukan kategori, merapikan wilayah                                     |
 |    8    | `08_gabung_manual.py` | Penggabungan hasil pemeriksaan manual di peta                                                          |
+|   8b    | `08b_isi_wilayah.py`  | Menentukan kabupaten/kota tiap tempat dari koordinat (kolom baru `kabupaten_kota`; kolom `wilayah` dari sumber tidak diubah) |
 |    9    | `09_kualitas.py`      | Menghitung kelengkapan, konsistensi, dan hasil pencocokan                                              |
 |   10    | `10_load_postgres.py` | Memuat data akhir ke PostgreSQL dalam satu transaksi                                                   |
 |   ▶️    | **`pipeline.py`**     | Menjalankan semuanya berurutan, mencatat status tiap langkah, dan memeriksa konsistensi kedua database |
@@ -218,10 +219,11 @@ wisata-sumut-pipeline/
 ├── dashboard/app.py                 # dashboard Streamlit
 ├── sql/skema_postgres.sql           # skema tabel PostgreSQL
 ├── data/raw/                        # data mentah CSV (pengambilan 12 November 2026)
+├── data/batas/                      # batas 33 kabupaten/kota Sumatera Utara (GeoJSON)
 ├── output/                          # CSV akhir dan laporan kualitas
 ├── koneksi.py                       # koneksi MongoDB dan pembaca alamat koneksi
 ├── pipeline.py                      # pipeline utama
-├── 00_ekstrak.py ... 10_load_postgres.py
+├── 00_ekstrak.py ... 10_load_postgres.py   # termasuk 08b_isi_wilayah.py
 ├── backup.py
 ├── requirements.txt
 └── readme.md

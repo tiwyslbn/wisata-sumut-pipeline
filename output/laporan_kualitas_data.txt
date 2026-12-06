@@ -1,4 +1,4 @@
-LAPORAN KUALITAS DATA - dibuat 17/11/2026 05:07
+LAPORAN KUALITAS DATA - dibuat 05/12/2026 11:33
 
 ============================================================
 A. ALUR JUMLAH DATA (dari mentah sampai akhir)

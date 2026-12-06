@@ -15,6 +15,7 @@ FILE_SKEMA = os.path.join("sql", "skema_postgres.sql")
 KOLOM = [
     "nama_wisata", "nama_en", "nama_alternatif", "kategori_id",
     "jenis_osm", "jenis_wikidata", "wilayah", "wilayah_alternatif", "wilayah_asli",
+    "kabupaten_kota",
     "alamat", "deskripsi", "harga_tiket", "jam_operasional", "website",
     "lat", "lon", "sumber", "id_osm", "id_wikidata",
     "status_pencocokan", "skor_nama_pencocokan", "jarak_pencocokan_m",
@@ -46,6 +47,7 @@ def baris_dari_dokumen(d, id_kategori):
         ke_teks(d.get("jenis_osm")), ke_teks(d.get("jenis_wikidata")),
         ke_teks(d.get("wilayah")), ke_daftar(d.get("wilayah_alternatif")),
         ke_teks(d.get("wilayah_asli")),
+        ke_teks(d.get("kabupaten_kota")),
         ke_teks(d.get("alamat")), ke_teks(d.get("deskripsi")), ke_teks(d.get("harga_tiket")),
         ke_teks(d.get("jam_operasional")), ke_teks(d.get("website")),
         d["lat"], d["lon"], ke_daftar(d.get("sumber")),

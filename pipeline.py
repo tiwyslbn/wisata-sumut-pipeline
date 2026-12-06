@@ -24,6 +24,7 @@ LANGKAH = [
     ("06_enrichment.py", "Penggabungan dan pengayaan", []),
     ("07_finalisasi.py", "Finalisasi", []),
     ("08_gabung_manual.py", "Penggabungan manual", []),
+    ("08b_isi_wilayah.py", "Mengisi kabupaten/kota dari koordinat", []),
     ("09_kualitas.py", "Pemeriksaan kualitas data", []),
     ("10_load_postgres.py", "Memuat data akhir ke PostgreSQL", []),
 ]

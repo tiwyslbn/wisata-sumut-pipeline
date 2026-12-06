@@ -1,0 +1,83 @@
+--- /tmp/wisata-sumut-pipeline-main/pipeline.py	2026-11-28 08:15:19.000000000 +0000
++++ /home/claude/repo/pipeline.py	2026-12-05 04:13:15.694133658 +0000
+@@ -24,6 +24,7 @@
+     ("06_enrichment.py", "Penggabungan dan pengayaan", []),
+     ("07_finalisasi.py", "Finalisasi", []),
+     ("08_gabung_manual.py", "Penggabungan manual", []),
++    ("08b_isi_wilayah.py", "Mengisi kabupaten/kota dari koordinat", []),
+     ("09_kualitas.py", "Pemeriksaan kualitas data", []),
+     ("10_load_postgres.py", "Memuat data akhir ke PostgreSQL", []),
+ ]
+--- /tmp/wisata-sumut-pipeline-main/jalankan_semua.py	2026-11-28 08:15:19.000000000 +0000
++++ /home/claude/repo/jalankan_semua.py	2026-12-05 04:13:15.695001225 +0000
+@@ -11,6 +11,7 @@
+     ("06_enrichment.py", "Penggabungan dan pengayaan"),
+     ("07_finalisasi.py", "Finalisasi"),
+     ("08_gabung_manual.py", "Penggabungan manual"),
++    ("08b_isi_wilayah.py", "Mengisi kabupaten/kota dari koordinat"),
+     ("09_kualitas.py", "Pemeriksaan kualitas data"),
+ ]
+ 
+--- /tmp/wisata-sumut-pipeline-main/10_load_postgres.py	2026-11-28 08:15:19.000000000 +0000
++++ /home/claude/repo/10_load_postgres.py	2026-12-05 04:13:15.695595937 +0000
+@@ -15,6 +15,7 @@
+ KOLOM = [
+     "nama_wisata", "nama_en", "nama_alternatif", "kategori_id",
+     "jenis_osm", "jenis_wikidata", "wilayah", "wilayah_alternatif", "wilayah_asli",
++    "kabupaten_kota",
+     "alamat", "deskripsi", "harga_tiket", "jam_operasional", "website",
+     "lat", "lon", "sumber", "id_osm", "id_wikidata",
+     "status_pencocokan", "skor_nama_pencocokan", "jarak_pencocokan_m",
+@@ -46,6 +47,7 @@
+         ke_teks(d.get("jenis_osm")), ke_teks(d.get("jenis_wikidata")),
+         ke_teks(d.get("wilayah")), ke_daftar(d.get("wilayah_alternatif")),
+         ke_teks(d.get("wilayah_asli")),
++        ke_teks(d.get("kabupaten_kota")),
+         ke_teks(d.get("alamat")), ke_teks(d.get("deskripsi")), ke_teks(d.get("harga_tiket")),
+         ke_teks(d.get("jam_operasional")), ke_teks(d.get("website")),
+         d["lat"], d["lon"], ke_daftar(d.get("sumber")),
+--- /tmp/wisata-sumut-pipeline-main/sql/skema_postgres.sql	2026-11-28 08:15:19.000000000 +0000
++++ /home/claude/repo/sql/skema_postgres.sql	2026-12-05 04:13:15.696920417 +0000
+@@ -16,6 +16,7 @@
+     wilayah                   TEXT,
+     wilayah_alternatif        TEXT[] NOT NULL DEFAULT '{}',
+     wilayah_asli              TEXT,
++    kabupaten_kota            TEXT,
+     alamat                    TEXT,
+     deskripsi                 TEXT,
+     harga_tiket               TEXT,
+@@ -39,5 +40,9 @@
+     dimuat_pada               TIMESTAMPTZ NOT NULL DEFAULT now()
+ );
+ 
++-- Untuk tabel lama yang dibuat sebelum kolom ini ada (aman dijalankan berulang)
++ALTER TABLE wisata_sumut.tempat_wisata ADD COLUMN IF NOT EXISTS kabupaten_kota TEXT;
++
+ CREATE INDEX IF NOT EXISTS idx_tempat_kategori ON wisata_sumut.tempat_wisata (kategori_id);
+-CREATE INDEX IF NOT EXISTS idx_tempat_wilayah  ON wisata_sumut.tempat_wisata (wilayah);
+\ No newline at end of file
++CREATE INDEX IF NOT EXISTS idx_tempat_wilayah  ON wisata_sumut.tempat_wisata (wilayah);
++CREATE INDEX IF NOT EXISTS idx_tempat_kabkota ON wisata_sumut.tempat_wisata (kabupaten_kota);
+--- /tmp/wisata-sumut-pipeline-main/readme.md	2026-11-28 08:15:19.000000000 +0000
++++ /home/claude/repo/readme.md	2026-12-05 04:13:34.560548380 +0000
+@@ -65,6 +65,7 @@
+ |    6    | `06_enrichment.py`    | Menggabungkan informasi dua sumber menjadi satu data                                                   |
+ |    7    | `07_finalisasi.py`    | Membuang data bukan wisata, menentukan kategori, merapikan wilayah                                     |
+ |    8    | `08_gabung_manual.py` | Penggabungan hasil pemeriksaan manual di peta                                                          |
++|   8b    | `08b_isi_wilayah.py`  | Menentukan kabupaten/kota tiap tempat dari koordinat (kolom baru `kabupaten_kota`; kolom `wilayah` dari sumber tidak diubah) |
+ |    9    | `09_kualitas.py`      | Menghitung kelengkapan, konsistensi, dan hasil pencocokan                                              |
+ |   10    | `10_load_postgres.py` | Memuat data akhir ke PostgreSQL dalam satu transaksi                                                   |
+ |   ▶️    | **`pipeline.py`**     | Menjalankan semuanya berurutan, mencatat status tiap langkah, dan memeriksa konsistensi kedua database |
+@@ -218,10 +219,11 @@
+ ├── dashboard/app.py                 # dashboard Streamlit
+ ├── sql/skema_postgres.sql           # skema tabel PostgreSQL
+ ├── data/raw/                        # data mentah CSV (pengambilan 12 November 2026)
++├── data/batas/                      # batas 33 kabupaten/kota Sumatera Utara (GeoJSON)
+ ├── output/                          # CSV akhir dan laporan kualitas
+ ├── koneksi.py                       # koneksi MongoDB dan pembaca alamat koneksi
+ ├── pipeline.py                      # pipeline utama
+-├── 00_ekstrak.py ... 10_load_postgres.py
++├── 00_ekstrak.py ... 10_load_postgres.py   # termasuk 08b_isi_wilayah.py
+ ├── backup.py
+ ├── requirements.txt
+ └── readme.md

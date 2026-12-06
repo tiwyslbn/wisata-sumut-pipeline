@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS wisata_sumut.tempat_wisata (
     wilayah                   TEXT,
     wilayah_alternatif        TEXT[] NOT NULL DEFAULT '{}',
     wilayah_asli              TEXT,
+    kabupaten_kota            TEXT,
     alamat                    TEXT,
     deskripsi                 TEXT,
     harga_tiket               TEXT,
@@ -39,5 +40,9 @@ CREATE TABLE IF NOT EXISTS wisata_sumut.tempat_wisata (
     dimuat_pada               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Untuk tabel lama yang dibuat sebelum kolom ini ada (aman dijalankan berulang)
+ALTER TABLE wisata_sumut.tempat_wisata ADD COLUMN IF NOT EXISTS kabupaten_kota TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_tempat_kategori ON wisata_sumut.tempat_wisata (kategori_id);
 CREATE INDEX IF NOT EXISTS idx_tempat_wilayah  ON wisata_sumut.tempat_wisata (wilayah);
+CREATE INDEX IF NOT EXISTS idx_tempat_kabkota ON wisata_sumut.tempat_wisata (kabupaten_kota);

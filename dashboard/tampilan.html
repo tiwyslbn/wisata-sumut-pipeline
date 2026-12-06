@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var t;
+        try {
+          t = localStorage.getItem("tema");
+        } catch (e) {}
+        document.documentElement.dataset.t = t === "light" ? "light" : "dark";
+      })();
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      html[data-t="dark"] {
+        color-scheme: dark;
+        --bg: #110d0b;
+        --pn: #1a1512;
+        --pn2: #221b17;
+        --ln: #2e2620;
+        --ln2: #4a3f37;
+        --tx: #f1ebe1;
+        --mu: #9a9082;
+        --sub: #cfc6b8;
+        --rd: #c9352f;
+        --gd: #d4a24c;
+        --gr: #3fa58b;
+        --bd: #e5605b;
+        --onc: #0c0806;
+        --c0: #3fa58b;
+        --c1: #e0524f;
+        --c2: #d4a24c;
+        --c3: #8b7bd0;
+        --c4: #8c867b;
+        --mapa1: #2a1f19;
+        --mapa2: #0c0806;
+        --gl: rgba(255, 255, 255, 0.07);
+        --gt: rgba(255, 255, 255, 0.32);
+        --lb: #ede3d3;
+      }
+      html[data-t="light"] {
+        color-scheme: light;
+        --bg: #f3f1ec;
+        --pn: #ffffff;
+        --pn2: #ece8e1;
+        --ln: #ddd7cc;
+        --ln2: #c4bcae;
+        --tx: #1c1714;
+        --mu: #6b6358;
+        --sub: #4a433b;
+        --rd: #a3201e;
+        --gd: #9a6b12;
+        --gr: #1f7a63;
+        --bd: #b3261e;
+        --onc: #ffffff;
+        --c0: #1f7a63;
+        --c1: #b8302b;
+        --c2: #a87412;
+        --c3: #5b4ba8;
+        --c4: #6f695f;
+        --mapa1: #fbf8f2;
+        --mapa2: #e6e0d4;
+        --gl: rgba(0, 0, 0, 0.09);
+        --gt: rgba(0, 0, 0, 0.42);
+        --lb: #2a231d;
+      }
+      :root {
+        --sans: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+        --mono: "JetBrains Mono", Consolas, monospace;
+        --ulos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 56 56'%3E%3Crect width='56' height='56' fill='%23A3201E'/%3E%3Cpath d='M28 4L52 28L28 52L4 28Z' fill='%231C1917'/%3E%3Cpath d='M28 14L42 28L28 42L14 28Z' fill='%23D4A24C'/%3E%3Cpath d='M28 22L34 28L28 34L22 28Z' fill='%23A3201E'/%3E%3C/svg%3E");
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font: 400 16px/1.55 var(--sans);
+      }
+      #app {
+        display: flow-root;
+      }
+      .w {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 26px;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.04;
+      }
+      .band {
+        height: 16px;
+        background: var(--ulos) repeat-x;
+        background-size: auto 16px;
+      }
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 46px 0 54px;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 52%;
+        background: var(--ulos);
+        background-size: 56px;
+        opacity: 0.07;
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          transparent,
+          #000 45%,
+          transparent
+        );
+        mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+        pointer-events: none;
+      }
+      .hg {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 44px;
+        align-items: center;
+      }
+      h1 {
+        font-size: clamp(2.7rem, 6.2vw, 5.4rem);
+        margin-bottom: 18px;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--gd);
+      }
+      .sub {
+        max-width: 510px;
+        color: var(--sub);
+        font-size: 1.08rem;
+      }
+      .live {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin-top: 22px;
+        font-size: 0.84rem;
+        color: var(--mu);
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 8px;
+        background: var(--c, #3fa58b);
+        animation: pl 2s infinite;
+      }
+      @keyframes pl {
+        0% {
+          box-shadow: 0 0 0 0 rgba(63, 165, 139, 0.6);
+        }
+        70% {
+          box-shadow: 0 0 0 9px rgba(63, 165, 139, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(63, 165, 139, 0);
+        }
+      }
+      .sr {
+        display: flex;
+        gap: 10px;
+        margin-top: 26px;
+        flex-wrap: wrap;
+      }
+      input[type="search"] {
+        flex: 1;
+        min-width: 200px;
+        background: var(--pn);
+        border: 1px solid var(--ln2);
+        color: var(--tx);
+        padding: 13px 16px;
+        font: inherit;
+        border-radius: 3px;
+      }
+      input:focus,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--gd);
+        outline-offset: 2px;
+      }
+      .btn {
+        display: inline-block;
+        background: var(--rd);
+        color: #fff;
+        border: 0;
+        padding: 13px 20px;
+        font: 700 0.95rem var(--sans);
+        border-radius: 3px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn:hover {
+        background: #dd443d;
+      }
+      .term {
+        background: #0b0807;
+        border: 1px solid #3a3029;
+        border-radius: 6px;
+        box-shadow: 0 30px 60px -30px #000;
+      }
+      .tb {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 10px 14px;
+        background: #1b1512;
+        border-bottom: 1px solid #3a3029;
+        border-radius: 6px 6px 0 0;
+      }
+      .tb i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #4a3f37;
+      }
+      .tb span {
+        margin-left: 8px;
+        font: 0.72rem var(--mono);
+        color: var(--mu);
+      }
+      .tp {
+        padding: 14px 18px;
+        font: 400 0.78rem/1.8 var(--mono);
+        color: #cfc6b8;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .ok {
+        color: #5cc7a6;
+      }
+      .bd {
+        color: #e5605b;
+      }
+      .gd {
+        color: #d4a24c;
+      }
+      .strip {
+        border-top: 1px solid var(--ln);
+        border-bottom: 1px solid var(--ln);
+        background: var(--pn);
+      }
+      .sg {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 0 26px;
+      }
+      .st {
+        padding: 24px 26px;
+        border-right: 1px solid var(--ln);
+      }
+      .st:first-child {
+        padding-left: 0;
+      }
+      .st:last-child {
+        border: 0;
+      }
+      .st strong {
+        display: block;
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .st:nth-child(1) strong {
+        color: var(--rd);
+      }
+      .st:nth-child(2) strong {
+        color: var(--gd);
+      }
+      .st:nth-child(3) strong {
+        color: var(--gr);
+      }
+      .st span {
+        display: block;
+        margin-top: 8px;
+        font-size: 0.88rem;
+        color: var(--mu);
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        padding: 26px 0 8px;
+        flex-wrap: wrap;
+      }
+      .tab {
+        background: transparent;
+        color: var(--mu);
+        border: 1px solid var(--ln);
+        padding: 10px 20px;
+        border-radius: 99px;
+        font: 700 0.95rem var(--sans);
+        cursor: pointer;
+      }
+      .tab:hover {
+        color: var(--tx);
+        border-color: var(--ln2);
+      }
+      .tmb {
+        margin-left: auto;
+        background: transparent;
+        color: var(--mu);
+        border: 1px solid var(--ln);
+        padding: 10px 18px;
+        border-radius: 99px;
+        font: 700 0.9rem var(--sans);
+        cursor: pointer;
+      }
+      .tmb:hover {
+        color: var(--tx);
+        border-color: var(--ln2);
+      }
+      .tab.on {
+        background: var(--tx);
+        color: var(--bg);
+        border-color: var(--tx);
+      }
+      .pg {
+        display: none;
+        padding-bottom: 50px;
+      }
+      .pg.on {
+        display: block;
+      }
+      h2 {
+        font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+        margin: 26px 0 8px;
+      }
+      .lead {
+        color: var(--mu);
+        max-width: 620px;
+        margin: 0 0 22px;
+      }
+      h3 {
+        font-size: 1.35rem;
+        margin: 34px 0 12px;
+      }
+      .cats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .cat {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-top: 6px solid var(--c);
+        padding: 20px;
+        text-align: left;
+        cursor: pointer;
+        color: var(--tx);
+        font: inherit;
+        border-radius: 3px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-height: 160px;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      .cat:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 34px -22px var(--c);
+      }
+      .cat strong {
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--c);
+      }
+      .cat span {
+        font-weight: 700;
+        font-size: 1.08rem;
+      }
+      .cat small {
+        color: var(--mu);
+        margin-top: auto;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 6px 0 14px;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        border: 1px solid var(--ln2);
+        color: var(--tx);
+        padding: 7px 13px;
+        border-radius: 99px;
+        font: 500 0.85rem var(--sans);
+        cursor: pointer;
+      }
+      .chip i {
+        width: 10px;
+        height: 10px;
+        background: var(--c);
+        transform: rotate(45deg);
+      }
+      .chip.off {
+        opacity: 0.38;
+      }
+      .mb {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.9fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .mw {
+        position: relative;
+        border: 1px solid var(--ln);
+        border-radius: 4px;
+        background: radial-gradient(
+          ellipse at 45% 38%,
+          var(--mapa1),
+          var(--mapa2)
+        );
+        overflow: hidden;
+      }
+      #map {
+        height: 640px;
+        background: var(--mapa2);
+        z-index: 0;
+      }
+      @media (max-width: 920px) {
+        #map {
+          height: 440px;
+        }
+      }
+      html[data-t="dark"] #map.osm .leaflet-tile-pane {
+        filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88)
+          saturate(0.7);
+      }
+      .dm i {
+        display: block;
+        width: 12px;
+        height: 12px;
+        margin: 2px;
+        transform: rotate(45deg);
+        border: 1.5px solid #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      }
+      .dm.on i {
+        width: 18px;
+        height: 18px;
+        margin: -1px;
+        border-width: 2.5px;
+        box-shadow:
+          0 0 0 3px var(--gd),
+          0 2px 8px rgba(0, 0, 0, 0.5);
+      }
+      .leaflet-container {
+        font: inherit;
+        background: var(--mapa2);
+      }
+      .leaflet-bar a {
+        background: var(--pn2) !important;
+        color: var(--tx) !important;
+        border-color: var(--ln2) !important;
+      }
+      .leaflet-tooltip {
+        background: var(--pn);
+        color: var(--tx);
+        border-color: var(--ln2);
+        font: 500 0.85rem var(--sans);
+      }
+      .leaflet-tooltip-top:before {
+        border-top-color: var(--ln2);
+      }
+      .leaflet-control-attribution {
+        background: rgba(255, 255, 255, 0.78) !important;
+        color: #333 !important;
+        font-size: 10px;
+      }
+      .leaflet-control-attribution a {
+        color: #0b5aa8 !important;
+      }
+      .gl {
+        stroke: var(--gl);
+        vector-effect: non-scaling-stroke;
+      }
+      .gt {
+        fill: var(--gt);
+        font-family: var(--mono);
+      }
+      .lb {
+        fill: var(--lb);
+        fill-opacity: 0.8;
+        font-weight: 700;
+      }
+      .pt {
+        cursor: pointer;
+        stroke: var(--mapa2);
+        stroke-width: 0.8;
+        vector-effect: non-scaling-stroke;
+      }
+      .pt:hover {
+        stroke: var(--tx);
+        stroke-width: 1.6;
+      }
+      .zm {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .zm button {
+        width: 36px;
+        height: 36px;
+        background: var(--pn2);
+        border: 1px solid var(--ln2);
+        color: var(--tx);
+        font-size: 1.1rem;
+        cursor: pointer;
+        border-radius: 3px;
+      }
+      .hint {
+        position: absolute;
+        left: 14px;
+        bottom: 10px;
+        font: 0.72rem var(--mono);
+        color: #8f8578;
+      }
+      .side {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-radius: 4px;
+        padding: 20px;
+      }
+      #det h4 {
+        font-size: 1.65rem;
+        margin: 10px 0 4px;
+      }
+      #det p {
+        margin: 6px 0;
+        color: var(--sub);
+      }
+      .mut {
+        color: var(--mu) !important;
+        font-size: 0.86rem;
+      }
+      .tag {
+        display: inline-block;
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 2px;
+      }
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 14px 0;
+      }
+      .dots i {
+        width: 18px;
+        height: 6px;
+        background: var(--ln2);
+      }
+      .dots i.on {
+        background: var(--gd);
+      }
+      .dots span {
+        font: 0.75rem var(--mono);
+        color: var(--mu);
+        margin-left: 8px;
+      }
+      .lk {
+        display: inline-block;
+        margin: 6px 8px 0 0;
+      }
+      .lk.g {
+        background: transparent;
+        color: var(--tx);
+        border: 1px solid var(--ln2);
+      }
+      #lst {
+        max-height: 290px;
+        overflow-y: auto;
+        margin-top: 12px;
+        border-top: 1px solid var(--ln);
+        padding-top: 6px;
+      }
+      .it {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--ln);
+        color: var(--tx);
+        padding: 9px 2px;
+        text-align: left;
+        font: inherit;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      .it i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        transform: rotate(45deg);
+      }
+      .it b {
+        font-weight: 500;
+        flex: 1;
+      }
+      .it small {
+        color: var(--mu);
+        font-size: 0.78rem;
+      }
+      .it:hover b {
+        color: var(--gd);
+      }
+      .cnt {
+        font: 0.8rem var(--mono);
+        color: var(--mu);
+        margin-top: 12px;
+      }
+      .ban {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-left: 6px solid var(--c, #3fa58b);
+        padding: 16px 20px;
+        border-radius: 3px;
+        font-size: 0.92rem;
+        color: var(--sub);
+      }
+      .ban b {
+        color: var(--tx);
+      }
+      .mt {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 14px 0;
+      }
+      .m {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        padding: 16px;
+        border-radius: 3px;
+      }
+      .m strong {
+        display: block;
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+      .m small {
+        color: var(--mu);
+      }
+      .fr {
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        gap: 14px;
+        align-items: center;
+        margin: 9px 0;
+        font-size: 0.92rem;
+      }
+      .fr em {
+        font-style: normal;
+        display: block;
+        color: var(--mu);
+        font-size: 0.8rem;
+      }
+      .bar {
+        height: 34px;
+        background: linear-gradient(
+          90deg,
+          var(--c1, #a3201e),
+          var(--c2, #d8553a)
+        );
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 0 10px;
+        font: 500 0.82rem var(--mono);
+        color: #fff;
+        min-width: 60px;
+        transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+      }
+      .arch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .nd {
+        flex: 1;
+        min-width: 150px;
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        padding: 16px;
+        border-radius: 3px;
+      }
+      .nd b {
+        display: block;
+      }
+      .nd small {
+        color: var(--mu);
+      }
+      .ar {
+        align-self: center;
+        color: var(--mu);
+        font-size: 1.3rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+      th {
+        text-align: left;
+        color: var(--mu);
+        font-weight: 500;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--ln);
+      }
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--ln);
+      }
+      .tw {
+        overflow-x: auto;
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-radius: 3px;
+      }
+      .q {
+        display: grid;
+        grid-template-columns: 140px 1fr 52px;
+        gap: 10px;
+        align-items: center;
+        margin: 10px 0;
+        font-size: 0.9rem;
+      }
+      .q .t {
+        height: 9px;
+        background: var(--ln);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      .q .t i {
+        display: block;
+        height: 100%;
+        background: var(--v);
+      }
+      .q span:last-child {
+        font: 0.8rem var(--mono);
+        text-align: right;
+      }
+      .note {
+        font-size: 0.84rem;
+        color: var(--mu);
+        margin-top: 12px;
+      }
+      .pil {
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .pnl {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-radius: 3px;
+        padding: 20px 22px;
+      }
+      .pnl h3 {
+        margin: 0 0 14px;
+        font-size: 1.15rem;
+      }
+      .sorot {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .tmp {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-left: 6px solid var(--c);
+        border-radius: 3px;
+        padding: 18px;
+        text-align: left;
+        color: var(--tx);
+        font: inherit;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .tmp:hover {
+        border-color: var(--c);
+      }
+      .tmp b {
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .tmp small {
+        color: var(--mu);
+      }
+      .tmp p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--sub);
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .fl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .fl small {
+        color: var(--mu);
+        font-size: 0.8rem;
+      }
+      .fl .chips {
+        margin: 6px 0 0;
+      }
+      .cnt2 {
+        margin: 16px 0 14px;
+        color: var(--sub);
+      }
+      .dn {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        flex-wrap: wrap;
+      }
+      .dn svg {
+        width: 210px;
+        height: 210px;
+        flex: none;
+      }
+      .lg div {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 7px 0;
+        font-size: 0.9rem;
+      }
+      .lg i {
+        width: 11px;
+        height: 11px;
+        transform: rotate(45deg);
+        background: var(--c);
+      }
+      .tbx {
+        max-height: 520px;
+        overflow: auto;
+      }
+      .tbx th {
+        position: sticky;
+        top: 0;
+        background: var(--pn);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tbx td.d {
+        min-width: 260px;
+        max-width: 420px;
+      }
+      .tbx a {
+        color: var(--gd);
+      }
+      .pp {
+        display: inline-flex;
+        gap: 3px;
+        vertical-align: middle;
+      }
+      .pp i {
+        width: 8px;
+        height: 8px;
+        background: var(--ln2);
+        transform: rotate(45deg);
+      }
+      .pp i.on {
+        background: var(--gd);
+      }
+      footer {
+        border-top: 1px solid var(--ln);
+        padding: 26px 0 40px;
+        font-size: 0.84rem;
+        color: var(--mu);
+      }
+      footer a {
+        color: var(--gd);
+      }
+      @media (max-width: 920px) {
+        .hg,
+        .mb,
+        .two,
+        .fl {
+          grid-template-columns: 1fr;
+        }
+        .sorot {
+          grid-template-columns: 1fr 1fr;
+        }
+        .term {
+          display: none;
+        }
+        .cats,
+        .sg,
+        .mt {
+          grid-template-columns: 1fr 1fr;
+        }
+        .st:first-child {
+          padding-left: 0;
+        }
+        .st:nth-child(2) {
+          border-right: 0;
+        }
+        .st:nth-child(-n + 2) {
+          border-bottom: 1px solid var(--ln);
+        }
+      }
+      @media (max-width: 560px) {
+        .cats,
+        .sg,
+        .mt,
+        .sorot {
+          grid-template-columns: 1fr;
+        }
+        .st {
+          border-right: 0;
+          border-bottom: 1px solid var(--ln);
+        }
+        .fr {
+          grid-template-columns: 1fr;
+          gap: 3px;
+        }
+        .q {
+          grid-template-columns: 100px 1fr 46px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="band"></div>
+      <header class="hero">
+        <div class="w hg">
+          <div>
+            <h1>Wisata <em>Sumatera Utara</em></h1>
+            <p class="sub">
+              Data tempat wisata dari OpenStreetMap dan Wikidata yang
+              dibersihkan, dicocokkan, dan digabung oleh pipeline ETL otomatis.
+            </p>
+            <div class="live" id="live"></div>
+            <div class="sr">
+              <input
+                type="search"
+                id="hq"
+                placeholder="Cari museum, air terjun, Samosir…"
+                aria-label="Cari tempat"
+              /><button class="btn" id="rnd">Pilih Acak</button>
+            </div>
+          </div>
+          <div class="term">
+            <div class="tb">
+              <i></i><i></i><i></i><span>eksekusi terakhir</span>
+            </div>
+            <div class="tp" id="tp"></div>
+          </div>
+        </div>
+      </header>
+      <div class="strip">
+        <div class="w sg">
+          <div class="st">
+            <strong id="n1">0</strong><span>tempat wisata</span>
+          </div>
+          <div class="st">
+            <strong id="n2">0</strong
+            ><span>ada di dua sumber, tergabung dari OSM dan Wikidata</span>
+          </div>
+          <div class="st">
+            <strong id="n3">0</strong
+            ><span>rata-rata kelengkapan informasi</span>
+          </div>
+          <div class="st">
+            <strong id="n4">-</strong
+            ><span id="n4k">durasi pipeline terakhir</span>
+          </div>
+        </div>
+      </div>
+      <div class="w">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-p="a">Ringkasan</button
+          ><button class="tab" data-p="m">Peta dan Data</button
+          ><button class="tab" data-p="b">Pipeline</button
+          ><button class="tab" data-p="c">Kualitas data</button
+          ><button class="tmb" id="tm"></button>
+        </div>
+
+        <section class="pg on" id="a">
+          <h2>Ringkasan</h2>
+          <p class="lead">
+            Gambaran umum data wisata yang sudah masuk ke database. Klik
+            kategori atau kartu untuk membukanya di peta.
+          </p>
+          <div class="cats" id="cats"></div>
+          <h3>Satu tempat terbaik dari tiap kategori</h3>
+          <div class="sorot" id="sorot"></div>
+          <div class="two" style="margin-top: 34px">
+            <div class="pnl">
+              <h3>Komposisi kategori</h3>
+              <div id="dn"></div>
+            </div>
+            <div class="pnl">
+              <h3>Asal data tempat wisata</h3>
+              <div id="as"></div>
+            </div>
+          </div>
+          <div class="two" style="margin-top: 20px">
+            <div class="pnl">
+              <h3 id="wlh">10 wilayah dengan tempat wisata terbanyak</h3>
+              <div id="wl"></div>
+              <p class="note" id="wln"></p>
+            </div>
+            <div class="pnl">
+              <h3>Alur jumlah data (MongoDB)</h3>
+              <div id="al"></div>
+              <p class="note">
+                Hijau: OpenStreetMap. Emas: Wikidata. Merah: hasil gabungan.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="pg" id="m">
+          <h2 id="peta">Peta dan data</h2>
+          <p class="lead">
+            Saring berdasarkan kategori, asal data, atau nama. Peta, daftar, dan
+            tabel ikut berubah. Geser peta untuk menjelajah, gulir atau tombol +
+            untuk memperbesar.
+          </p>
+          <div class="pnl">
+            <div class="fl">
+              <div>
+                <small>Kategori</small>
+                <div class="chips" id="chips"></div>
+              </div>
+              <div>
+                <small>Asal data</small>
+                <div class="chips" id="chips2"></div>
+              </div>
+            </div>
+          </div>
+          <p class="cnt2" id="cnt2"></p>
+          <div class="mb">
+            <div class="mw">
+              <div
+                id="map"
+                role="application"
+                aria-label="Peta sebaran tempat wisata"
+              ></div>
+            </div>
+            <aside class="side">
+              <div id="det"></div>
+              <input
+                type="search"
+                id="mq"
+                placeholder="Cari nama tempat atau wilayah"
+                aria-label="Saring daftar"
+                style="width: 100%; margin-top: 16px"
+              />
+              <div class="cnt">
+                <span id="cnt">0</span> tempat tampil, data terlengkap di atas
+              </div>
+              <div id="lst"></div>
+            </aside>
+          </div>
+          <h3>Tabel data</h3>
+          <div class="tw tbx" id="tb"></div>
+          <p style="margin-top: 14px">
+            <button class="btn" id="csv">Unduh data yang tampil (CSV)</button>
+          </p>
+        </section>
+
+        <section class="pg" id="b">
+          <h2>Pipeline berjalan otomatis</h2>
+          <p class="lead">
+            Catatan eksekusi terakhir dibaca langsung dari MongoDB.
+          </p>
+          <div id="pb"></div>
+          <h3 id="fh">Dari data mentah menjadi hasil akhir</h3>
+          <div id="fun"></div>
+          <h3>Arsitektur</h3>
+          <div class="arch">
+            <div class="nd">
+              <b>OpenStreetMap + Wikidata</b
+              ><small>Overpass API dan SPARQL</small>
+            </div>
+            <span class="ar">→</span>
+            <div class="nd">
+              <b>Extract dan Transform</b
+              ><small>Python, 12 skrip berurutan</small>
+            </div>
+            <span class="ar">→</span>
+            <div class="nd" style="border-top: 4px solid #47a248">
+              <b>MongoDB Atlas</b><small>data mentah, tahap antara, log</small>
+            </div>
+            <span class="ar">→</span>
+            <div class="nd" style="border-top: 4px solid #4169e1">
+              <b>PostgreSQL Supabase</b><small>tabel final</small>
+            </div>
+            <span class="ar">→</span>
+            <div class="nd">
+              <b>Dashboard ini</b><small>GitHub Actions memicu tiap hari</small>
+            </div>
+          </div>
+          <div class="two">
+            <div>
+              <h3>Lama tiap langkah</h3>
+              <div id="lk"></div>
+            </div>
+            <div>
+              <h3>Riwayat eksekusi</h3>
+              <div class="tw" id="rw"></div>
+            </div>
+          </div>
+          <h3>Pengambilan data dari sumber</h3>
+          <div class="tw" id="ek"></div>
+        </section>
+
+        <section class="pg" id="c">
+          <h2>Kualitas data, apa adanya</h2>
+          <p class="lead">
+            Angka rendah ditampilkan jujur. Alamat dan harga tiket kosong karena
+            sumber terbuka memang jarang mencatatnya.
+          </p>
+          <div class="two">
+            <div>
+              <h3 style="margin-top: 6px">Kelengkapan per kolom</h3>
+              <div id="qb"></div>
+              <p class="note">
+                Hijau 80% ke atas, emas 30 sampai 79%, merah di bawah 30%.
+              </p>
+            </div>
+            <div>
+              <h3 style="margin-top: 6px">Konsistensi</h3>
+              <div class="tw" id="ks"></div>
+              <h3>Pencocokan dua sumber</h3>
+              <div
+                class="mt"
+                style="grid-template-columns: 1fr 1fr"
+                id="pc"
+              ></div>
+              <p class="note">
+                Hasil pemeriksaan manual, bukan akurasi terhadap data acuan
+                lengkap.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer><div class="w" id="ft"></div></footer>
+    </div>
+    <script>
+      const DATA = __DATA__;
+      const $ = (s) => document.querySelector(s),
+        esc = (s) =>
+          String(s ?? "").replace(
+            /[&<>"]/g,
+            (c) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+          );
+      const C = [
+        ["Wisata Alam", "var(--c0)"],
+        ["Wisata Budaya & Sejarah", "var(--c1)"],
+        ["Wisata Buatan & Edukasi", "var(--c2)"],
+        ["Wisata Religi", "var(--c3)"],
+        ["Lainnya", "var(--c4)"],
+      ];
+      const AS = [
+        ["Hanya OpenStreetMap", "var(--gr)"],
+        ["Hanya Wikidata", "var(--gd)"],
+        ["Ada di 2 sumber", "var(--rd)"],
+      ];
+      const INFO = [
+        "Gunung, danau, air terjun, titik pandang",
+        "Museum, situs, dan rumah adat",
+        "Taman, kebun binatang, wahana",
+        "Masjid, gereja, tempat ibadah",
+        "Belum masuk kategori lain",
+      ];
+      const W = DATA.wil,
+        P = DATA.rows.map((r) => ({
+          n: r[0],
+          c: r[1],
+          w: W[r[2]] || "",
+          la: r[3],
+          lo: r[4],
+          d: r[5] || "",
+          k: r[6],
+          web: r[7] || "",
+          jam: r[8] || "",
+          s: r[9],
+          en: r[10] || "",
+          al: r[11] || "",
+          hg: r[12] || "",
+          lok: r[13] || "",
+        }));
+      const wib = (i) =>
+        i
+          ? new Date(i).toLocaleString("id-ID", {
+              timeZone: "Asia/Jakarta",
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })
+          : "-";
+      const lalu = (i) => {
+        if (!i) return "-";
+        const s = Math.max(0, ((Date.now() - new Date(i)) / 1000) | 0);
+        return s < 60
+          ? s + " detik lalu"
+          : s < 3600
+            ? ((s / 60) | 0) + " menit lalu"
+            : s < 86400
+              ? ((s / 3600) | 0) + " jam lalu"
+              : ((s / 86400) | 0) + " hari lalu";
+      };
+      const SC = {
+        berhasil: "var(--gr)",
+        gagal: "var(--bd)",
+        berjalan: "var(--gd)",
+        dibatalkan: "var(--mu)",
+      };
+      const R = DATA.runs,
+        L = R[0] || null,
+        J = L ? L.jumlah || {} : {};
+      /* tinggi iframe mengikuti isi */
+      const fit = () => {
+        try {
+          window.frameElement.style.height = $("#app").offsetHeight + "px";
+        } catch (e) {}
+      };
+      new ResizeObserver(fit).observe($("#app"));
+      addEventListener("load", fit);
+      /* hero */
+      function hero() {
+        const st = L ? L.status : "-",
+          col = SC[st] || "#8A837A";
+        $("#live").innerHTML =
+          (L
+            ? `<span><i class="dot" style="--c:${col}"></i>Pipeline ${esc(st)}, ${lalu(L.mulai)}</span>`
+            : "") +
+          `<span>Data dimuat ${lalu(DATA.dimuat)}</span><span>Segar otomatis tiap ${DATA.segar} detik</span>`;
+        let t = ['<span class="gd">$ python pipeline.py</span>'];
+        ((L && L.langkah) || []).slice(0, 11).forEach((s) => {
+          const ok = s.status === "berhasil";
+          t.push(
+            `<span class="${ok ? "ok" : "bd"}">${ok ? "✓" : "✗"}</span> ${esc(String(s.berkas).slice(0, 22).padEnd(22))}${(+s.detik || 0).toFixed(1).padStart(5)}s`,
+          );
+        });
+        t.push(
+          L
+            ? `<span class="gd">${esc(st)}: ${J.postgres_tempat_wisata ?? "-"} baris di PostgreSQL</span>`
+            : "menunggu eksekusi pipeline pertama",
+        );
+        $("#tp").innerHTML = t.join("\n");
+
+        if (hero.done) return;
+        hero.done = 1;
+        const cnt = (el, to, suf = "", dec = 0) => {
+          const t0 = performance.now();
+          const f = (t) => {
+            const k = Math.min((t - t0) / 1300, 1),
+              v = to * (1 - Math.pow(1 - k, 3));
+            el.textContent =
+              v.toLocaleString("id-ID", {
+                minimumFractionDigits: dec,
+                maximumFractionDigits: dec,
+              }) + suf;
+            k < 1 && requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        };
+        cnt($("#n1"), P.length);
+        cnt($("#n2"), P.filter((p) => p.s === 2).length);
+        DATA.kual
+          ? cnt($("#n3"), DATA.kual.kelengkapan || 0, "%", 1)
+          : ($("#n3").textContent = "-");
+        if (L) {
+          cnt($("#n4"), +L.durasi || 0, " dtk");
+          $("#n4k").textContent = "durasi pipeline terakhir, " + st;
+        }
+      }
+      /* peta */
+      let act = new Set([0, 1, 2, 3, 4]),
+        src = new Set([0, 1, 2]),
+        sk = "n",
+        sd = 1,
+        q = "",
+        sel = null;
+      const vis = () => {
+        const s = q.toLowerCase();
+        return P.filter(
+          (p) =>
+            act.has(p.c) &&
+            src.has(p.s) &&
+            (!s ||
+              p.n.toLowerCase().includes(s) ||
+              p.w.toLowerCase().includes(s)),
+        );
+      };
+      const LF = window.L,
+        HL = !!(LF && LF.map);
+      let MAP,
+        LG,
+        TL,
+        mapReady = false;
+      if (HL) {
+        MAP = LF.map("map", {
+          center: [2.1, 99.0],
+          zoom: 7,
+          minZoom: 5,
+          maxZoom: 18,
+        });
+        LG = LF.layerGroup().addTo(MAP);
+      } else
+        $("#map").innerHTML =
+          '<p class="mut" style="padding:24px">Peta dasar tidak dapat dimuat. Periksa koneksi internet.</p>';
+      function setTiles() {
+        if (!HL) return;
+        if (TL) TL.remove();
+        const dk = document.documentElement.dataset.t === "dark",
+          ck = DATA.carto || "";
+        $("#map").classList.toggle("osm", !ck);
+        const att =
+          '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' +
+          (ck
+            ? ' © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+            : "");
+        const url = ck
+          ? "https://basemaps.cartocdn.com/rastertiles/" +
+            (dk ? "dark_all" : "light_all") +
+            "/{z}/{x}/{y}.png?key=" +
+            encodeURIComponent(ck)
+          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+        TL = LF.tileLayer(url, {
+          maxZoom: 19,
+          referrerPolicy: "strict-origin-when-cross-origin",
+          attribution: att,
+        }).addTo(MAP);
+        TL.bringToBack();
+      }
+      function draw() {
+        if (!HL) return;
+        LG.clearLayers();
+        vis().forEach((p) => {
+          const on = p === sel;
+          LF.marker([p.la, p.lo], {
+            icon: LF.divIcon({
+              className: "dm" + (on ? " on" : ""),
+              html: `<i style="background:${C[p.c][1]}"></i>`,
+              iconSize: [16, 16],
+              iconAnchor: [8, 8],
+            }),
+            zIndexOffset: on ? 1000 : 0,
+            keyboard: false,
+          })
+            .bindTooltip(p.n, { direction: "top", offset: [0, -8] })
+            .on("click", () => pick(p))
+            .addTo(LG);
+        });
+      }
+      function fitVis() {
+        if (!HL || !mapReady) return;
+        const v = vis();
+        if (v.length)
+          MAP.fitBounds(
+            v.map((p) => [p.la, p.lo]),
+            { padding: [40, 40], maxZoom: 11, animate: false },
+          );
+      }
+      function showMap() {
+        if (!HL) return;
+        MAP.invalidateSize();
+        if (!mapReady) {
+          mapReady = true;
+          fitVis();
+        }
+      }
+      function list() {
+        const v = vis().sort((a, b) => b.k - a.k || a.n.localeCompare(b.n));
+        $("#cnt").textContent = v.length;
+        $("#lst").innerHTML =
+          v
+            .slice(0, 80)
+            .map(
+              (p) =>
+                `<button class="it" data-i="${P.indexOf(p)}"><i style="background:${C[p.c][1]}"></i><b>${esc(p.n)}</b><small>${esc(p.w || C[p.c][0])}</small></button>`,
+            )
+            .join("") ||
+          '<p class="mut">Tidak ada tempat yang cocok. Coba kata lain atau aktifkan kategori.</p>';
+      }
+      function detail() {
+        const b = $("#det");
+        if (!sel) {
+          b.innerHTML =
+            '<p class="mut">Klik berlian di peta atau pilih dari daftar untuk melihat detailnya.</p>';
+          return;
+        }
+        const p = sel;
+        b.innerHTML = `<span class="tag" style="background:${C[p.c][1]}">${C[p.c][0]}</span><h4>${esc(p.n)}</h4><p class="mut">${p.lok ? esc(p.lok) + ", " : ""}${p.w ? esc(p.w) + ", " : ""}${p.la.toFixed(4)}, ${p.lo.toFixed(4)}</p>${p.d ? `<p>${esc(p.d)}</p>` : `<p class="mut">Deskripsi belum tersedia di sumber data.</p>`}${p.jam ? `<p class="mut">Jam: ${esc(p.jam)}</p>` : ""}<div class="dots">${[...Array(7)].map((_, i) => `<i class="${i < p.k ? "on" : ""}"></i>`).join("")}<span>${p.k} dari 7 info</span></div><a class="btn lk" href="https://www.google.com/maps?q=${p.la},${p.lo}" target="_blank" rel="noopener">Buka di Google Maps</a>${/^https?:/.test(p.web) ? `<a class="btn lk g" href="${esc(p.web)}" target="_blank" rel="noopener">Website</a>` : ""}`;
+      }
+      function pick(p) {
+        sel = p;
+        if (HL) {
+          mapReady = true;
+          MAP.setView([p.la, p.lo], Math.max(MAP.getZoom(), 12), {
+            animate: false,
+          });
+        }
+        draw();
+        detail();
+      }
+      function chips() {
+        $("#chips2").innerHTML = AS.map(
+          (c, i) =>
+            `<button class="chip ${src.has(i) ? "" : "off"}" data-j="${i}" style="--c:${c[1]}"><i></i>${c[0]} (${P.filter((p) => p.s === i).length})</button>`,
+        ).join("");
+        $("#chips").innerHTML = C.map(
+          (c, i) =>
+            `<button class="chip ${act.has(i) ? "" : "off"}" data-i="${i}" style="--c:${c[1]}"><i></i>${c[0]} (${P.filter((p) => p.c === i).length})</button>`,
+        ).join("");
+      }
+      const cn2 = () => {
+        $("#cnt2").innerHTML =
+          `Menampilkan <b>${vis().length}</b> dari ${P.length} tempat wisata`;
+      };
+      const COL = [
+        ["n", "Nama"],
+        ["c", "Kategori"],
+        ["w", "Wilayah"],
+        ["d", "Deskripsi"],
+        ["jam", "Jam operasional"],
+        ["web", "Website"],
+        ["s", "Asal data"],
+        ["k", "Kelengkapan"],
+      ];
+      const pips = (k) =>
+        `<span class="pp">${[...Array(7)].map((_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join("")}</span>`;
+      function tabel() {
+        if (DATA.kab) COL[2][1] = "Kabupaten/kota";
+        const v = vis().sort((a, b) => {
+          const x = a[sk],
+            y = b[sk];
+          return (
+            (typeof x === "number"
+              ? x - y
+              : String(x).localeCompare(String(y))) * sd
+          );
+        });
+        $("#tb").innerHTML =
+          `<table><tr>${COL.map((c) => `<th data-k="${c[0]}">${c[1]}${sk === c[0] ? (sd > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr>${v.map((p) => `<tr><td>${esc(p.n)}</td><td>${C[p.c][0]}</td><td>${esc(p.w || "-")}</td><td class="d">${esc(p.d)}</td><td>${esc(p.jam)}</td><td>${/^https?:/.test(p.web) ? `<a href="${esc(p.web)}" target="_blank" rel="noopener">tautan</a>` : ""}</td><td>${AS[p.s][0]}</td><td>${pips(p.k)} ${p.k}/7</td></tr>`).join("")}</table>`;
+      }
+      const sync = (fit = 1) => {
+        chips();
+        draw();
+        list();
+        tabel();
+        cn2();
+        if (fit) fitVis();
+      };
+      function resetF() {
+        act = new Set([0, 1, 2, 3, 4]);
+        src = new Set([0, 1, 2]);
+        q = "";
+        $("#mq").value = $("#hq").value = "";
+      }
+      function lihat(id) {
+        goTab(id);
+        setTimeout(() => {
+          const e = $(id === "m" ? "#peta" : "#a h2");
+          e && e.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 160);
+      }
+      $("#chips2").onclick = (e) => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        const i = +b.dataset.j;
+        src.has(i) ? src.delete(i) : src.add(i);
+        sync();
+      };
+      $("#tb").onclick = (e) => {
+        const h = e.target.closest("th");
+        if (!h) return;
+        const k = h.dataset.k;
+        sd = sk === k ? -sd : 1;
+        sk = k;
+        tabel();
+      };
+      $("#csv").onclick = () => {
+        const H = [
+            "nama_wisata",
+            "nama_en",
+            "kategori",
+            "wilayah",
+            "alamat",
+            "deskripsi",
+            "harga_tiket",
+            "jam_operasional",
+            "website",
+            "lat",
+            "lon",
+            "asal_data",
+            "kolom_terisi",
+          ],
+          qq = (x) => '"' + String(x ?? "").replace(/"/g, '""') + '"';
+        const rows = vis()
+          .sort((a, b) => a.n.localeCompare(b.n))
+          .map((p) =>
+            [
+              p.n,
+              p.en,
+              C[p.c][0],
+              p.w,
+              p.al,
+              p.d,
+              p.hg,
+              p.jam,
+              p.web,
+              p.la,
+              p.lo,
+              AS[p.s][0],
+              p.k,
+            ]
+              .map(qq)
+              .join(","),
+          );
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob(["\ufeff" + H.join(",") + "\n" + rows.join("\n")], {
+            type: "text/csv;charset=utf-8",
+          }),
+        );
+        a.download = "wisata_sumut_terpilih.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      $("#chips").onclick = (e) => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        const i = +b.dataset.i;
+        act.has(i) ? act.delete(i) : act.add(i);
+        sync();
+      };
+      $("#lst").onclick = (e) => {
+        const b = e.target.closest(".it");
+        if (b) pick(P[+b.dataset.i]);
+      };
+      $("#cats").innerHTML = C.slice(0, 4)
+        .map(
+          (c, i) =>
+            `<button class="cat" data-i="${i}" style="--c:${c[1]}"><strong>${P.filter((p) => p.c === i).length}</strong><span>${c[0]}</span><small>${INFO[i]}</small></button>`,
+        )
+        .join("");
+      $("#cats").onclick = (e) => {
+        const b = e.target.closest(".cat");
+        if (!b) return;
+        act = new Set([+b.dataset.i]);
+        src = new Set([0, 1, 2]);
+        q = "";
+        $("#mq").value = $("#hq").value = "";
+        sel = null;
+        detail();
+        sync();
+        lihat("m");
+      };
+      $("#mq").oninput = (e) => {
+        q = e.target.value;
+        $("#hq").value = q;
+        sync();
+      };
+      $("#hq").oninput = (e) => {
+        q = e.target.value;
+        $("#mq").value = q;
+        sync();
+      };
+      $("#hq").onkeydown = (e) => {
+        if (e.key === "Enter") lihat("m");
+      };
+      $("#rnd").onclick = () => {
+        resetF();
+        sync(0);
+        const pool = P.filter((p) => p.k >= 2),
+          h = pool.length ? pool : P;
+        lihat("m");
+        pick(h[(Math.random() * h.length) | 0]);
+      };
+      /* tab ringkasan */
+      const barsH = (it, mx, w) =>
+        it
+          .map(
+            (a) =>
+              `<div class="q" style="grid-template-columns:${w}px 1fr 52px"><span>${esc(a[0])}</span><div class="t"><i style="width:${mx ? (a[1] / mx) * 100 : 0}%;--v:${a[2]}"></i></div><span>${(+a[1]).toLocaleString("id-ID")}</span></div>`,
+          )
+          .join("");
+      function ringkasan() {
+        const cnt = C.map((c, i) => P.filter((p) => p.c === i).length),
+          tot = P.length,
+          RR = 70,
+          CF = 2 * Math.PI * RR;
+        let off = 0;
+        const seg = cnt
+          .map((n, i) => {
+            const l = (n / tot) * CF,
+              g = Math.max(l - 2, 0),
+              s = `<circle cx="100" cy="100" r="${RR}" fill="none" stroke-width="30" style="stroke:${C[i][1]}" stroke-dasharray="${g} ${CF - g}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;
+            off += l;
+            return s;
+          })
+          .join("");
+        $("#dn").innerHTML =
+          `<div class="dn"><svg viewBox="0 0 200 200" role="img" aria-label="Komposisi kategori">${seg}<text x="100" y="106" text-anchor="middle" font-size="34" font-weight="800" style="fill:var(--tx)">${tot}</text><text x="100" y="128" text-anchor="middle" font-size="13" style="fill:var(--mu)">tempat</text></svg><div class="lg">${C.map((c, i) => `<div style="--c:${c[1]}"><i></i>${c[0]}: <b>${cnt[i]}</b> (${((cnt[i] / tot) * 100).toFixed(0)}%)</div>`).join("")}</div></div>`;
+        const as = [2, 0, 1].map((s) => [
+          AS[s][0],
+          P.filter((p) => p.s === s).length,
+          AS[s][1],
+        ]);
+        $("#as").innerHTML = barsH(as, Math.max(...as.map((a) => a[1])), 160);
+        const m = {};
+        P.forEach((p) => {
+          if (p.w) m[p.w] = (m[p.w] || 0) + 1;
+        });
+        const w = Object.entries(m)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map((a) => [a[0], a[1], "var(--rd)"]);
+        $("#wl").innerHTML = w.length
+          ? barsH(w, w[0][1], 130)
+          : '<p class="mut">Belum ada data wilayah.</p>';
+        const nw = P.filter((p) => p.w).length;
+        if (DATA.kab) {
+          $("#wlh").textContent =
+            "10 kabupaten/kota dengan tempat wisata terbanyak";
+          $("#wln").textContent =
+            `Kabupaten/kota ditentukan dari koordinat. ${tot - nw} tempat belum terisi karena koordinatnya di luar batas Sumatera Utara atau tidak dikenali.`;
+        } else
+          $("#wln").textContent =
+            `Kolom wilayah hanya terisi pada ${nw} dari ${tot} data karena keterbatasan sumber.`;
+        const A = DATA.alur;
+        $("#al").innerHTML =
+          A && A.length
+            ? barsH(
+                A.map((a) => [
+                  a[0],
+                  a[1],
+                  /OSM/.test(a[0])
+                    ? "var(--gr)"
+                    : /Wikidata/.test(a[0]) && !/2 sumber/.test(a[0])
+                      ? "var(--gd)"
+                      : "var(--rd)",
+                ]),
+                Math.max(...A.map((a) => a[1])),
+                160,
+              )
+            : '<p class="mut">MongoDB tidak dapat diakses.</p>';
+        const so = [0, 1, 2, 3]
+          .map(
+            (i) =>
+              P.filter((p) => p.c === i).sort(
+                (a, b) => b.k - a.k || !!b.d - !!a.d || a.n.localeCompare(b.n),
+              )[0],
+          )
+          .filter(Boolean);
+        $("#sorot").innerHTML = so
+          .map(
+            (p) =>
+              `<button class="tmp" data-i="${P.indexOf(p)}" style="--c:${C[p.c][1]}"><span class="tag" style="background:${C[p.c][1]};align-self:flex-start">${C[p.c][0]}</span><b>${esc(p.n)}</b><small>${p.w ? esc(p.w) : p.la.toFixed(3) + ", " + p.lo.toFixed(3)}</small><p>${esc(p.d || "Belum ada deskripsi di sumber data.")}</p>${pips(p.k)}</button>`,
+          )
+          .join("");
+        $("#sorot").onclick = (e) => {
+          const b = e.target.closest(".tmp");
+          if (b) {
+            resetF();
+            sync(0);
+            lihat("m");
+            pick(P[+b.dataset.i]);
+          }
+        };
+      }
+      /* tab pipeline */
+      function pipeline() {
+        const none = (m) => `<p class="mut" style="padding:14px">${m}</p>`;
+        if (!L) {
+          $("#pb").innerHTML =
+            `<div class="ban">Belum ada catatan eksekusi. Jalankan <b>python pipeline.py</b>.</div>`;
+        } else {
+          const col = SC[L.status] || "#8A837A";
+          $("#pb").innerHTML =
+            `<div class="ban" style="--c:${col}"><span class="pil" style="background:${col};color:var(--onc)">${esc(L.status)}</span><span>run <b>${esc(L.run_id)}</b></span><span>mulai <b>${wib(L.mulai)}</b> WIB</span><span>pemicu <b>${esc(L.pemicu)}</b></span><span>mode <b>${esc(L.mode)}</b></span>${L.gagal_di ? `<span>berhenti di <b>${esc(L.gagal_di)}</b></span>` : ""}</div>
+  <div class="mt"><div class="m"><strong>${(+L.durasi || 0).toFixed(0)} dtk</strong><small>durasi</small></div><div class="m"><strong>${J.mongo_hasil_akhir ?? "-"}</strong><small>data di MongoDB</small></div><div class="m"><strong>${J.postgres_tempat_wisata ?? "-"}</strong><small>data di PostgreSQL</small></div><div class="m"><strong style="color:${J.konsisten ? "var(--gr)" : "var(--bd)"}">${J.konsisten ? "Konsisten" : "Periksa"}</strong><small>kedua database</small></div></div>`;
+        }
+        const A9 = DATA.alur,
+          F =
+            A9 && A9.length === 9
+              ? [
+                  ["Data mentah", A9[0][1] + A9[1][1]],
+                  ["Cleaning", A9[2][1] + A9[3][1]],
+                  ["Deduplikasi", A9[4][1] + A9[5][1]],
+                  ["Gabung dua sumber", A9[6][1]],
+                  ["Finalisasi", A9[7][1]],
+                  ["Hasil akhir", A9[8][1]],
+                ]
+              : null;
+        if (F && F.length)
+          $("#fh").textContent =
+            `Dari ${(+F[0][1]).toLocaleString("id-ID")} data mentah menjadi ${F[F.length - 1][1]} tempat wisata`;
+        $("#fun").innerHTML =
+          F && F.length
+            ? F.map((f, i) => {
+                const hil = i ? F[i - 1][1] - f[1] : 0;
+                return `<div class="fr"><div>${esc(f[0])}<em>${i ? "berkurang " + hil.toLocaleString("id-ID") : "OSM + Wikidata"}</em></div><div class="bar" data-w="${Math.max(Math.sqrt(f[1] / F[0][1]) * 100, 3)}" style="width:6%">${(+f[1]).toLocaleString("id-ID")}</div></div>`;
+              }).join("")
+            : none("Jumlah data tiap tahap tidak dapat dibaca dari MongoDB.");
+        requestAnimationFrame(() =>
+          setTimeout(
+            () =>
+              document
+                .querySelectorAll(".bar")
+                .forEach((b) => (b.style.width = b.dataset.w + "%")),
+            50,
+          ),
+        );
+        const S = (L && L.langkah) || [],
+          mx = Math.max(1, ...S.map((s) => +s.detik || 0));
+        $("#lk").innerHTML = S.length
+          ? S.map(
+              (s) =>
+                `<div class="q" style="grid-template-columns:150px 1fr 56px"><span>${esc(s.berkas)}</span><div class="t"><i style="width:${((+s.detik || 0) / mx) * 100}%;--v:${SC[s.status] || "#8A837A"}"></i></div><span>${(+s.detik || 0).toFixed(1)}s</span></div>`,
+            ).join("")
+          : none("Belum ada langkah tercatat.");
+        $("#rw").innerHTML = R.length
+          ? `<table><tr><th>Mulai (WIB)</th><th>Pemicu</th><th>Status</th><th>Detik</th></tr>${R.map((r) => `<tr><td>${wib(r.mulai)}</td><td>${esc(r.pemicu)}</td><td style="color:${SC[r.status] || "#8A837A"}">${esc(r.status)}</td><td>${Math.round(+r.durasi || 0)}</td></tr>`).join("")}</table>`
+          : none("Belum ada riwayat.");
+        const E = DATA.ekstrak;
+        $("#ek").innerHTML =
+          E && E.length
+            ? `<table><tr><th>Waktu (WIB)</th><th>Sumber</th><th>Status</th><th>Baris baru</th><th>Muncul baru</th><th>Hilang</th><th>Data diganti</th></tr>${E.map((e) => `<tr><td>${wib(e.waktu)}</td><td>${esc(e.sumber)}</td><td>${esc(e.status)}</td><td>${esc(e.jumlah_baru)}</td><td>${esc(e.muncul_baru)}</td><td>${esc(e.hilang)}</td><td>${e.diganti ? "ya" : "tidak"}</td></tr>`).join("")}</table>`
+            : none("Belum ada catatan pengambilan data.");
+      }
+      /* tab kualitas */
+      function kualitas() {
+        $("#qb").innerHTML = DATA.kol
+          .map(
+            (a) =>
+              `<div class="q"><span>${esc(a[0])}</span><div class="t"><i style="width:${a[1]}%;--v:${a[1] >= 80 ? "var(--gr)" : a[1] >= 30 ? "var(--gd)" : "var(--bd)"}"></i></div><span>${a[1]}%</span></div>`,
+          )
+          .join("");
+        const K = DATA.kual;
+        $("#ks").innerHTML = K
+          ? `<table><tr><th>Pemeriksaan</th><th>Jumlah</th><th>Status</th></tr>${K.konsistensi.map((a) => `<tr><td>${esc(a[0])}</td><td>${a[1]}</td><td style="color:${a[1] ? "var(--gd)" : "var(--gr)"}">${a[1] ? "Perlu dicek" : "Baik"}</td></tr>`).join("")}</table><p class="mut" style="padding:10px">Laporan dibuat ${wib(K.waktu)} WIB</p>`
+          : '<p class="mut" style="padding:14px">Belum ada laporan kualitas.</p>';
+        $("#pc").innerHTML = K
+          ? K.pencocokan
+              .map(
+                (a) =>
+                  `<div class="m"><strong>${a[1]}</strong><small>${esc(a[0])}</small></div>`,
+              )
+              .join("")
+          : "";
+      }
+      function goTab(id) {
+        document
+          .querySelectorAll(".tab")
+          .forEach((x) => x.classList.toggle("on", x.dataset.p === id));
+        document
+          .querySelectorAll(".pg")
+          .forEach((s) => s.classList.toggle("on", s.id === id));
+        if (id === "b") pipeline();
+        if (id === "m") setTimeout(showMap, 0);
+        setTimeout(fit, 60);
+      }
+      document
+        .querySelectorAll(".tab")
+        .forEach((b) => (b.onclick = () => goTab(b.dataset.p)));
+      $("#ft").innerHTML =
+        `Sumber data: © OpenStreetMap contributors (ODbL) dan Wikidata (CC0). Batas kabupaten/kota: repositori GitHub Paramaribo247/Indonesia-Kabupaten-SumatraUtara. Data wisata disimpan di PostgreSQL (Supabase), data mentah, log, dan laporan kualitas di MongoDB Atlas. <a href="${esc(DATA.repo)}" target="_blank" rel="noopener">Kode di GitHub</a>`;
+      function setTema(t) {
+        document.documentElement.dataset.t = t;
+        try {
+          localStorage.setItem("tema", t);
+        } catch (e) {}
+        $("#tm").textContent = t === "dark" ? "Mode terang" : "Mode gelap";
+        setTiles();
+        try {
+          window.parent.document.querySelector(".stApp").style.background =
+            getComputedStyle(document.body).backgroundColor;
+        } catch (e) {}
+        setTimeout(fit, 30);
+      }
+      $("#tm").onclick = () =>
+        setTema(
+          document.documentElement.dataset.t === "dark" ? "light" : "dark",
+        );
+      setTema(document.documentElement.dataset.t);
+      hero();
+      detail();
+      sync();
+      ringkasan();
+      pipeline();
+      kualitas();
+      setInterval(hero, 30000);
+    </script>
+  </body>
+</html>
