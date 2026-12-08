@@ -22,7 +22,13 @@ FOLDER_ARSIP = os.path.join(FOLDER_RAW, "arsip")
 USER_AGENT = ("WisataSumutPipeline/1.0 (tugas kuliah MSBD, D3 Teknik Informatika USU; "
               "kontak: tiwyslbn@contoh.com)")
 
-URL_OVERPASS = "https://overpass-api.de/api/interpreter"
+# Server Overpass dicoba berurutan. Kalau yang pertama sibuk atau error,
+# program pindah ke server berikutnya sebelum dianggap gagal.
+URL_OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 URL_WIKIDATA = "https://query.wikidata.org/sparql"
 
 OSM_QUERY = '''[out:csv(::id, ::type, name, "name:en", tourism, "addr:city", "addr:full", opening_hours, fee, charge, website, description, ::lat, ::lon; true; ",")][timeout:180];
@@ -93,8 +99,21 @@ def kirim(buat_permintaan, nama):
 
 
 def unduh_osm():
-    return requests.post(URL_OVERPASS, data={"data": OSM_QUERY},
-                         headers={"User-Agent": USER_AGENT}, timeout=240)
+    """Mencoba setiap server Overpass berurutan; mengembalikan respons pertama yang berstatus 200."""
+    r = None
+    for url in URL_OVERPASS:
+        try:
+            r = requests.post(url, data={"data": OSM_QUERY},
+                              headers={"User-Agent": USER_AGENT}, timeout=240)
+            if r.status_code == 200:
+                print(f"  berhasil dari {url}")
+                return r
+            print(f"  {url} -> HTTP {r.status_code}")
+        except requests.RequestException as e:
+            print(f"  {url} -> {type(e).__name__}")
+    if r is None:
+        raise requests.RequestException("semua server Overpass tidak dapat dihubungi")
+    return r
 
 
 def unduh_wikidata():
