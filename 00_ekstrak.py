@@ -26,8 +26,6 @@ USER_AGENT = ("WisataSumutPipeline/1.0 (tugas kuliah MSBD, D3 Teknik Informatika
 # program pindah ke server berikutnya sebelum dianggap gagal.
 URL_OVERPASS = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
 ]
 URL_WIKIDATA = "https://query.wikidata.org/sparql"
 
@@ -79,7 +77,7 @@ SUMBER = {
 
 def kirim(buat_permintaan, nama):
     """Mengirim permintaan, mengulang maksimal 3 kali kalau server sibuk."""
-    jeda = [0, 20, 60]
+    jeda = [0, 20, 60, 120]
     terakhir = "tidak diketahui"
     for ke, tunggu in enumerate(jeda, start=1):
         if tunggu:
@@ -99,21 +97,24 @@ def kirim(buat_permintaan, nama):
 
 
 def unduh_osm():
-    """Mencoba setiap server Overpass berurutan; mengembalikan respons pertama yang berstatus 200."""
-    r = None
+    """Mencoba setiap server Overpass berurutan; hanya menerima respons 200 yang isinya CSV valid."""
     for url in URL_OVERPASS:
         try:
             r = requests.post(url, data={"data": OSM_QUERY},
                               headers={"User-Agent": USER_AGENT}, timeout=240)
-            if r.status_code == 200:
-                print(f"  berhasil dari {url}")
-                return r
-            print(f"  {url} -> HTTP {r.status_code}")
         except requests.RequestException as e:
             print(f"  {url} -> {type(e).__name__}")
-    if r is None:
-        raise requests.RequestException("semua server Overpass tidak dapat dihubungi")
-    return r
+            continue
+        if r.status_code != 200:
+            print(f"  {url} -> HTTP {r.status_code}")
+            continue
+        if r.content.lstrip(b"\xef\xbb\xbf")[:3] != b"@id":
+            cuplikan = " ".join(r.text[:300].split())
+            print(f"  {url} -> HTTP 200 tetapi isinya bukan CSV: {cuplikan}")
+            continue
+        print(f"  berhasil dari {url}")
+        return r
+    raise requests.RequestException("tidak ada server Overpass yang mengembalikan data CSV yang valid")
 
 
 def unduh_wikidata():
