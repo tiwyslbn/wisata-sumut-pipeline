@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 21 * * *" # 21:17 UTC = 04:17 WIB
   workflow_dispatch:
+    inputs:
+      ekstrak:
+        description: "Ambil data terbaru dari OSM dan Wikidata dulu?"
+        type: boolean
+        default: true
 
 concurrency:
   group: pipeline
@@ -28,4 +33,9 @@ jobs:
         env:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           POSTGRES_URI: ${{ secrets.POSTGRES_URI }}
-        run: python pipeline.py --ekstrak --pemicu "${{ github.event_name }}"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.ekstrak }}" = "false" ]; then
+            python pipeline.py --pemicu "${{ github.event_name }}"
+          else
+            python pipeline.py --ekstrak --pemicu "${{ github.event_name }}"
+          fi
